@@ -1,0 +1,12 @@
+﻿Cartiprecio TCG incluye software de terceros:
+
+- Node.js (licencia MIT y otras): https://github.com/nodejs/node/blob/main/LICENSE
+- Microsoft Edge WebView2 SDK (licencia tipo BSD, Copyright (C) Microsoft Corporation): https://www.nuget.org/packages/Microsoft.Web.WebView2
+- Tesseract.js, tesseract.js-core y datos de Tesseract (Apache 2.0): https://github.com/naptha/tesseract.js
+- jpeg-js (BSD 3-Clause): https://github.com/jpeg-js/jpeg-js
+- SQLite (dominio publico), dentro de Node.js
+
+This product uses TCGplayer data but is not endorsed or certified by TCGplayer.
+Pokemon, One Piece y Magic: The Gathering son marcas de sus respectivos dueños. Este proyecto es independiente y no oficial.
+
+Android: SQLite WASM (https://sqlite.org/wasm). SQLite es de dominio publico; el paquete @sqlite.org/sqlite-wasm usa la licencia Apache 2.0.

@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+
+android/build/
+android/firma.*
+CartiprecioTCG.apk
+publicar/
+windows/build/
