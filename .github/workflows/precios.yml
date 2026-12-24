@@ -5,6 +5,8 @@ on:
     - cron: '10 22 * * *'
     - cron: '40 3 * * *'
   workflow_dispatch:
+    inputs:
+      forzar: { type: boolean, default: false, description: 'Rehacer aunque no haya precios nuevos' }
 permissions:
   contents: write
 concurrency: precios
@@ -19,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 26 }
       - run: npm ci --omit=dev --ignore-scripts
-      - run: node nube.mjs diario
+      - run: node nube.mjs diario ${{ inputs.forzar && '--forzar' || '' }}
       # GitHub apaga las tareas programadas tras 60 dias sin cambios en el repositorio: una marca mensual lo evita
       - run: |
           m=$(date -u +%Y-%m); [ "$(cat .github/activo.txt 2>/dev/null)" = "$m" ] && exit 0
