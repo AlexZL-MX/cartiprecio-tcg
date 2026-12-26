@@ -29,8 +29,8 @@ onmessage = e => {
 async function start() {
   if (!globalThis.FileSystemFileHandle?.prototype.createSyncAccessHandle) throw new Bad('VIEJO');
   S ??= await init({ print() {}, printErr() {} });
-  for (let i = 0; !pool; i++) try { pool = await S.installOpfsSAHPoolVfs({ name: 'carti-' + ROLE, directory: '/carti-' + ROLE, initialCapacity: 10 }); }
-  catch (e) { if (i > 20) throw e; await new Promise(r => setTimeout(r, 250)); } // al reabrir, el hilo anterior tarda un momento en soltar los archivos
+  for (let i = 0; !pool; i++) try { pool = await S.installOpfsSAHPoolVfs({ name: 'carti-' + ROLE, directory: '/carti-' + ROLE, initialCapacity: 10, preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true }); }
+  catch (e) { if (i > 180) throw e; await new Promise(r => setTimeout(r, 250)); } // al reabrir, el hilo anterior tarda en soltar los archivos. Sin preserveOnInitFailure, SQLite borraria todo, tambien la coleccion
 }
 /** Misma forma que node:sqlite: prepare().all/get/run y exec. */
 class Db {
@@ -53,7 +53,7 @@ async function bring(from, name, full, texto) {
   await pool.importDb(name, async () => { const { done, value } = await rd.read(); if (done) return undefined; n += value.length; if (texto && Date.now() - last > 120) { last = Date.now(); say({ texto, avance: Math.min(1, n / full) }); } return value; });
 }
 const fileOf = id => '/' + ROLE + '-' + id + '.db';
-const clean = keep => { for (const f of pool.getFileNames()) if (f !== keep && f !== '/usuario.db') pool.unlink(f); };
+const clean = keep => { for (const f of pool.getFileNames()) if (f !== keep && !f.startsWith('/usuario.db')) pool.unlink(f); }; // solo despues de abrir y leer keep: asi SQLite ya uso su -journal para deshacer un cambio a medias
 
 // ---------- Hilo de datos ----------
 let db, cat, checked = 0;
@@ -64,8 +64,17 @@ function openData(id) {
   db.exec(`ATTACH '/usuario.db' AS u; PRAGMA main.synchronous=NORMAL; PRAGMA u.synchronous=FULL; PRAGMA temp_store=MEMORY; PRAGMA main.cache_size=-32000;
     CREATE TABLE IF NOT EXISTS u.ajustes(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS u.collection(user_id INT, card_id INT, sub TEXT, qty INT, PRIMARY KEY(user_id, card_id, sub)) WITHOUT ROWID`);
+  if (!db.prepare('SELECT id FROM cards LIMIT 1').get() || !metaOf('base')) throw new Error('catalogo incompleto');
 }
-const newest = () => pool.getFileNames().filter(f => f.startsWith('/' + ROLE + '-')).map(f => f.slice(ROLE.length + 2, -3)).sort().at(-1);
+// Solo catalogos completos: si la app se cerro a media escritura tambien queda un .db-journal, que no es un catalogo.
+const newest = () => pool.getFileNames().map(f => /^\/(datos|vista)-([\w-]+)\.db$/.exec(f)).filter(x => x?.[1] === ROLE).map(x => x[2]).sort().at(-1);
+/** Abre lo que hay con open(id). Si falta, es viejo o esta danado, pone el catalogo que trae la app. La coleccion no se toca. */
+async function ready(base, open, shut, texto) {
+  await start(); let id = newest();
+  if (id && base.id <= id) try { open(id); clean(fileOf(id)); return id; } catch (e) { console.error('Catálogo dañado, se repone:', e); shut(); clean(); id = null; }
+  await bring('/_base/' + ROLE, fileOf(base.id), base.full[ROLE], texto && (id ? 'Actualizando el catálogo' : 'Preparando tu catálogo por primera vez'));
+  open(base.id); clean(fileOf(base.id)); return base.id;
+}
 const me = { id: 1 }, q = p => new URL('http://x/' + p).searchParams;
 const metaOf = k => db.prepare('SELECT v FROM meta WHERE k=?').get(k)?.v;
 const routes = {
@@ -79,9 +88,7 @@ const routes = {
 const data = {
   /** base: {id, full:{datos, vista}} que trae la app. Instala el catalogo la primera vez o cuando la app trae uno mas nuevo. */
   async abrir(base) {
-    await start(); let id = newest();
-    if (!id || base.id > id) { const first = !id; await bring('/_base/datos', fileOf(base.id), base.full.datos, first ? 'Preparando tu catálogo por primera vez' : 'Actualizando el catálogo'); id = base.id; }
-    openData(id); clean(fileOf(id));
+    const id = await ready(base, openData, () => { try { db?.close(); } catch { /* ya estaba cerrada */ } }, true);
     cat = openCatalog({ db: live, LOCAL: true, lookIn: (c, img, guided) => toOther('buscar', c, img, guided),
       getJson: async url => { const r = await fetch('/_red?u=' + encodeURIComponent(url)); if (!r.ok) throw new Error('sin conexión'); return r.json(); } });
     return { id, cartas: db.prepare('SELECT count(*) n FROM collection').get().n };
@@ -109,9 +116,7 @@ const data = {
 let looks;
 const sight = {
   async abrir(base) {
-    await start(); let id = newest();
-    if (!id || base.id > id) { await bring('/_base/vista', fileOf(base.id), base.full.vista); id = base.id; }
-    looks = new Db(fileOf(id)); clean(fileOf(id));
+    const id = await ready(base, i => { looks = new Db(fileOf(i)); if (!looks.prepare('SELECT card_id FROM look LIMIT 1').get()) throw new Error('huellas incompletas'); }, () => { try { looks?.close(); } catch { /* ya estaba cerrada */ } });
     useLooks(c => looks.prepare('SELECT card_id, v FROM look WHERE cat=? AND length(v)>0 ORDER BY card_id').all(c));
     return { id };
   },

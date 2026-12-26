@@ -4,10 +4,10 @@ Escanea tu carta y mira cuánto vale. Pokémon, One Piece y Magic, en español y
 
 ![Cartiprecio TCG](redes/Cartiprecio-banner-YouTube.png)
 
-## Descargar la versión 1.0.0
+## Descargar
 
-- **Android 8 o posterior:** [Descargar APK](https://github.com/AlexZL-MX/cartiprecio-tcg/releases/download/v1.0.0/Cartiprecio-TCG-1.0.0.apk) (99 MB)
-- **Windows 10 u 11 (64 bits):** [Descargar instalador](https://github.com/AlexZL-MX/cartiprecio-tcg/releases/download/v1.0.0/Cartiprecio-TCG-1.0.0-completo.exe) (129 MB)
+- **Android 8 o posterior:** [Descargar APK 1.0.1](https://github.com/AlexZL-MX/cartiprecio-tcg/releases/download/v1.0.1/Cartiprecio-TCG-1.0.1.apk) (99 MB)
+- **Windows 10 u 11 (64 bits):** [Descargar instalador 1.0.0](https://github.com/AlexZL-MX/cartiprecio-tcg/releases/download/v1.0.1/Cartiprecio-TCG-1.0.0-completo.exe) (129 MB)
 
 También puedes usar la [página de descarga](https://alexzl-mx.github.io/cartiprecio-tcg/) o ver [todas las versiones y sus cambios](https://github.com/AlexZL-MX/cartiprecio-tcg/releases).
 

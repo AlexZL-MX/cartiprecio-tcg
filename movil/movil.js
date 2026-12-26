@@ -51,6 +51,7 @@ async function news() {
   if (busy || document.hidden || !info.canal) return; busy = true;
   try {
     const r = await fetch('/_red?u=' + encodeURIComponent(info.canal)); if (!r.ok) return; const s = await r.json(); await data.call('revisado');
+    if (s.android?.version && newer(s.android.version, info.version)) offer(s.android); // primero: una version nueva puede traer el arreglo de lo que falle abajo
     let now = await data.call('estado');
     // Catalogo completo nuevo (mas o menos una vez al mes, unos 90 MB): solo con wifi
     if (s.base?.movil && s.base.id > now.base && !J.conDatosMoviles()) {
@@ -58,7 +59,6 @@ async function news() {
       await get(f('vista'), u => sight.call('cambiar', u, s.base.id, f('vista').full)); await get(f('datos'), u => data.call('cambiar', u, s.base.id, f('datos').full)); now = await data.call('estado');
     }
     const n = s.novedades; if (n?.movil && n.base === now.base && n.stamp !== now.novedades) await get(n.movil, u => data.call('novedades', u, n.movil.full));
-    if (s.android?.version && newer(s.android.version, info.version)) offer(s.android);
   } catch (e) { console.error('Novedades:', e.message); } finally { busy = false; }
 }
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
